@@ -312,6 +312,10 @@ class Sessions:
             "chip_load_mm": env.chip_load_mm,
             "speed_min_rpm": env.speed_min_rpm,
             "speed_max_rpm": env.speed_max_rpm,
+            # The figure an empty surface speed stands for: the material's, for this cutter.
+            "surface_speed_m_min": materials.surface_speed_m_min(
+                materials.lookup(setup.cut.material), setup.tool.material
+            ),
         }
         if setup.cut.vary is Vary.WIDTH:
             cut["width_max_mm"] = round(env.engagement_max_mm, 3)

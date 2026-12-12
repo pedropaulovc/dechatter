@@ -320,6 +320,8 @@ def test_the_fastest_speed_is_the_materials_surface_speed_unless_the_cutters_is_
         (["surface_speed_m_min = -50.0", 'surface_speed_source = "a chart"'], "above 0"),
         (['surface_speed_m_min = "fast"', 'surface_speed_source = "a chart"'], "above 0"),
         (["surface_speed_m_min = 300.0", "surface_speed_source = 1"], "text in quotes"),
+        (["surface_speed_m_min = inf", 'surface_speed_source = "a chart"'], "above 0"),
+        (["surface_speed_m_min = nan", 'surface_speed_source = "a chart"'], "above 0"),
     ],
 )
 def test_a_surface_speed_is_refused_unless_positive_and_given_with_its_source(

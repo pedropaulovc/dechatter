@@ -152,8 +152,8 @@ export const STEPS = [
       { at: 'cut.chip_load_mm', section: 'advanced', label: 'Chip load per tooth', type: 'length', optional: true, placeholder: 'from the material' },
       { at: 'cut.speed_min_rpm', section: 'advanced', label: 'Slowest speed to try', type: 'int', unit: 'rpm', optional: true, placeholder: 'a quarter of the fastest' },
       { at: 'cut.speed_max_rpm', section: 'advanced', label: 'Fastest speed to try', type: 'int', unit: 'rpm', optional: true, placeholder: 'machine or material limit' },
-      { at: 'cut.surface_speed_m_min', section: 'advanced', label: 'Cutter surface speed', type: 'number', unit: 'm/min', optional: true, placeholder: 'from the material' },
-      { at: 'cut.surface_speed_source', section: 'advanced', label: 'Surface speed source', type: 'text', optional: true, placeholder: 'needed with a surface speed' },
+      { at: 'cut.surface_speed_m_min', section: 'advanced', label: 'Cutter surface speed', type: 'number', unit: 'm/min', min: 1, pairs: 'cut.surface_speed_source', optional: true, placeholder: 'from the material' },
+      { at: 'cut.surface_speed_source', section: 'advanced', label: 'Surface speed source', type: 'text', pairs: 'cut.surface_speed_m_min', optional: true, placeholder: 'needed with a surface speed' },
     ],
   },
   {
@@ -393,17 +393,31 @@ export function draw(form, step, values, units, setup) {
       draw(form, step, values, units, setup);
     };
   }
-  if (more.length === 0) {
-    return;
+  if (more.length > 0) {
+    const details = document.createElement('details');
+    details.className = 'advanced';
+    details.open = more.some((field) => changed(field, values, setup.defaults) || pendingNote(field, setup) !== null);
+    details.append(
+      Object.assign(document.createElement('summary'), { textContent: 'Advanced' }),
+      ...more.map((field) => row(field, values, units, setup)),
+    );
+    form.append(details);
   }
-  const details = document.createElement('details');
-  details.className = 'advanced';
-  details.open = more.some((field) => changed(field, values, setup.defaults) || pendingNote(field, setup) !== null);
-  details.append(
-    Object.assign(document.createElement('summary'), { textContent: 'Advanced' }),
-    ...more.map((field) => row(field, values, units, setup)),
-  );
-  form.append(details);
+  pairUp(form, fields);
+}
+
+// Fields given only together (`pairs` names the other): an entry in one makes the other
+// required, so the step itself refuses half a pair.
+function pairUp(form, fields) {
+  for (const field of fields.filter((each) => each.pairs)) {
+    const input = form.elements[field.at];
+    const partner = form.elements[field.pairs];
+    const sync = () => {
+      partner.required = input.value.trim() !== '';
+    };
+    input.addEventListener('input', sync);
+    sync();
+  }
 }
 
 // Refresh the placeholders of a step already drawn, keeping whatever was typed.

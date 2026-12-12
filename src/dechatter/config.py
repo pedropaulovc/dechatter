@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import functools
 import json
+import math
 import tomllib
 import typing
 from collections.abc import Mapping
@@ -457,7 +458,8 @@ def side_milled(setup: Setup) -> bool:
 
 
 def _number(value: object) -> bool:
-    return type(value) in (int, float)
+    """A finite int or float: TOML's inf and nan are no length, speed or count."""
+    return type(value) in (int, float) and math.isfinite(value)
 
 
 def _lower(values: object, top: float) -> bool:
@@ -518,12 +520,12 @@ def _validate_surface_speed(cut: Cut) -> None:
     speed, source = cut.surface_speed_m_min, cut.surface_speed_source
     if not isinstance(source, str):
         raise ConfigError("[cut] surface_speed_source must be text in quotes")
+    if speed is None and source.strip():
+        raise ConfigError(
+            "[cut] surface_speed_source goes with surface_speed_m_min, the speed it is the "
+            "source of"
+        )
     if speed is None:
-        if source.strip():
-            raise ConfigError(
-                "[cut] surface_speed_source goes with surface_speed_m_min, the speed it is the "
-                "source of"
-            )
         return
     if not _number(speed) or speed <= 0:
         raise ConfigError("[cut] surface_speed_m_min must be a number above 0, in m/min")

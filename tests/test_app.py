@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import io
 import json
+import math
 import re
 import shutil
 import zipfile
@@ -442,6 +443,29 @@ def test_a_setup_change_discards_the_round_planned_from_the_old_one(engine):
     assert [line for line in program if line.startswith("M0")]
 
 
+def test_a_surface_speed_bounds_the_search_and_its_source_alone_keeps_an_unrun_round(engine):
+    form = engine.call("setup_form", NAME)["values"]
+    assert form["cut"]["surface_speed_m_min"] is None
+    assert form["cut"]["surface_speed_source"] == ""
+    # Left empty, the wizard shows the material's figure for this cutter: 6061, carbide.
+    assert engine.call("setup_preview", json.dumps(form))["cut"]["surface_speed_m_min"] == 300
+
+    form["cut"]["surface_speed_m_min"] = 100.0
+    form["cut"]["surface_speed_source"] = "maker's chart"
+    engine.call("save_setup", NAME, json.dumps(form))
+    assert engine.call("setup_form", NAME)["values"] == form
+    state = engine.call("plan", NAME, "same")
+    top = 100.0 * 1000 / (math.pi * form["tool"]["diameter_mm"])
+    assert max(p["rpm"] for p in state["rounds"][0]["passes"]) <= top
+
+    form["cut"]["surface_speed_source"] = "maker's chart, page 4"
+    state = engine.call("save_setup", NAME, json.dumps(form))
+    assert state["rounds"] and state["discarded_round"] is None, "not in the program: kept"
+    form["cut"]["surface_speed_m_min"] = 120.0
+    state = engine.call("save_setup", NAME, json.dumps(form))
+    assert state["rounds"] == [] and state["discarded_round"] == 1
+
+
 def test_a_failed_save_puts_back_the_round_it_would_have_discarded(engine, monkeypatch):
     engine.call("plan", NAME, "same")
     before = files(engine.root / NAME)
@@ -496,6 +520,8 @@ def test_a_setup_change_after_a_round_was_cut_is_refused_where_it_was_measured(e
     form["program"]["plunge_feed_mm_min"] = 100.0
     form["program"]["truing_width_mm"] = 0.3
     form["stock"]["width_mm"] = 50.0
+    form["cut"]["surface_speed_m_min"] = 250.0
+    form["cut"]["surface_speed_source"] = "maker's chart"
     form["planner"]["batch_size"] = 6
     state = engine.call("save_setup", NAME, json.dumps(form))
     assert state["rounds"][0]["analysed"] and state["discarded_round"] is None

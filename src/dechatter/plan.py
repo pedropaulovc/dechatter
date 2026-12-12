@@ -520,9 +520,9 @@ def envelope(setup: Setup) -> Envelope:
     step = setup.planner.speed_step_rpm
     diameter = setup.tool.diameter_mm
 
-    surface_speed = setup.cut.surface_speed_m_min or materials.surface_speed_m_min(
-        material, setup.tool.material
-    )
+    surface_speed = setup.cut.surface_speed_m_min
+    if surface_speed is None:
+        surface_speed = materials.surface_speed_m_min(material, setup.tool.material)
     surface_limit = surface_speed * 1000 / (math.pi * diameter)
     speed_high = min(setup.machine.max_rpm, surface_limit, setup.cut.speed_max_rpm or math.inf)
     speed_max = int(speed_high // step * step)
