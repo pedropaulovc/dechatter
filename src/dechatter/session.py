@@ -1344,6 +1344,8 @@ FREE_AFTER_CUT = frozenset(
         "cut.depth_max_mm",
         "cut.speed_min_rpm",
         "cut.speed_max_rpm",
+        "cut.surface_speed_m_min",
+        "cut.surface_speed_source",
         "cut.other_depths_mm",
         "cut.other_widths_mm",
         "program.safe_z_mm",
@@ -1358,7 +1360,7 @@ FREE_AFTER_CUT = frozenset(
     }
 )
 # Fields that are in neither a plan nor its program: an unrun round survives their change.
-OUTSIDE_PROGRAM = frozenset({"machine.name"})
+OUTSIDE_PROGRAM = frozenset({"machine.name", "cut.surface_speed_source"})
 
 
 def planned_with(r: Round) -> Setup:

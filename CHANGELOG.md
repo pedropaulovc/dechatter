@@ -6,6 +6,16 @@ What changed for people who use the dechatter widget and command line. The forma
 
 ## [Unreleased]
 
+### Added
+
+- `[cut] surface_speed_m_min` sets the cutter's surface speed in the work material, in place
+  of the built-in figure, which assumes a solid cutter (120 m/min in 1018 for carbide). Coated
+  indexable inserts run several times faster: a 2 in face mill in 1018 was capped at 752 rpm.
+  It needs `surface_speed_source`, where the figure comes from, so an override is never
+  silent. The machine's top speed, `speed_max_rpm` and the power cap still bound every cut,
+  and both may change after cuts, like the speed range. The wizard shows them under the
+  Cut step's advanced fields.
+
 ## [0.8.1] - 2026-11-25
 
 ### Fixed

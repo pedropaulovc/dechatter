@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import functools
 import json
+import math
 import tomllib
 import typing
 from collections.abc import Mapping
@@ -96,6 +97,12 @@ class Cut:
     chip_load_mm: float | None = None
     speed_min_rpm: int | None = None
     speed_max_rpm: int | None = None
+    # The cutter's surface speed in the work material, m/min, in place of the material
+    # table's figure for a solid cutter of tool.material: for a cutter rated faster, such as
+    # coated indexable inserts. Never silent: it is given with surface_speed_source, where the
+    # figure comes from. The machine's top speed and the power cap still bound every cut.
+    surface_speed_m_min: float | None = None
+    surface_speed_source: str = ""
     direction: Direction = Direction.CONVENTIONAL
 
 
@@ -451,7 +458,8 @@ def side_milled(setup: Setup) -> bool:
 
 
 def _number(value: object) -> bool:
-    return type(value) in (int, float)
+    """A finite int or float: TOML's inf and nan are no length, speed or count."""
+    return type(value) in (int, float) and math.isfinite(value)
 
 
 def _lower(values: object, top: float) -> bool:
@@ -508,11 +516,33 @@ def _validate_cut(setup: Setup) -> str:
     return "axial_depth_mm"
 
 
+def _validate_surface_speed(cut: Cut) -> None:
+    speed, source = cut.surface_speed_m_min, cut.surface_speed_source
+    if not isinstance(source, str):
+        raise ConfigError("[cut] surface_speed_source must be text in quotes")
+    if speed is None and source.strip():
+        raise ConfigError(
+            "[cut] surface_speed_source goes with surface_speed_m_min, the speed it is the "
+            "source of"
+        )
+    if speed is None:
+        return
+    if not _number(speed) or speed <= 0:
+        raise ConfigError("[cut] surface_speed_m_min must be a number above 0, in m/min")
+    if not source.strip():
+        raise ConfigError(
+            "[cut] surface_speed_m_min needs surface_speed_source: where the figure comes from "
+            "(the cutter or insert maker's chart for this material), so an override is never "
+            "silent"
+        )
+
+
 def _validate(setup: Setup) -> None:
     tool, cut, machine = setup.tool, setup.cut, setup.machine
     if tool.diameter_mm <= 0 or tool.flutes < 1:
         raise ConfigError("[tool] diameter_mm and flutes must be positive")
     deepest = _validate_cut(setup)
+    _validate_surface_speed(cut)
     stock = setup.stock
     if stock.height_mm is not None and stock.height_mm <= getattr(cut, deepest):
         raise ConfigError(f"[stock] height_mm must stand above the deepest cut, {deepest}")
