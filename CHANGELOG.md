@@ -6,6 +6,8 @@ What changed for people who use the dechatter widget and command line. The forma
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-12
+
 ### Added
 
 - `[cut] surface_speed_m_min` sets the cutter's surface speed in the work material, in place
@@ -443,7 +445,8 @@ What changed for people who use the dechatter widget and command line. The forma
   Sessions export to a zip the command line reads, and import in another browser.
 - Published on npm as `dechatter`, with third-party notices for the bundled Pyodide.
 
-[Unreleased]: https://github.com/pedropaulovc/dechatter/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/pedropaulovc/dechatter/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/pedropaulovc/dechatter/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/pedropaulovc/dechatter/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/pedropaulovc/dechatter/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/pedropaulovc/dechatter/compare/v0.6.0...v0.7.0
