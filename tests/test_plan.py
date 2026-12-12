@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 import re
 from pathlib import Path
 
@@ -261,6 +262,71 @@ def test_speed_stops_are_refused_unless_whole_sorted_in_range_and_set_by_hand(
 ):
     with pytest.raises(ConfigError, match=message):
         load_setup(with_stops(write_setup, stops, spindle))
+
+
+STEEL = ('material = "aluminum-6061"', 'material = "steel-1018"')
+DIRECTION = 'direction = "conventional"'
+
+
+def surface_speed(write_setup, *entries: str, **more: tuple[str, str]):
+    """The template in 1018, with `entries` added to [cut]."""
+    return load_setup(write_setup(m=STEEL, s=(DIRECTION, "\n".join([DIRECTION, *entries])), **more))
+
+
+def rpm_at(m_min: float, diameter_mm: float = 9.525) -> float:
+    return m_min * 1000 / (math.pi * diameter_mm)
+
+
+def test_the_fastest_speed_is_the_materials_surface_speed_unless_the_cutters_is_given(
+    write_setup,
+):
+    # Without an override: 1018's 120 m/min for a solid carbide cutter.
+    solid = envelope(surface_speed(write_setup))
+    assert solid.speed_high_rpm == pytest.approx(rpm_at(120))
+    # Given with its source, the cutter's own figure takes its place, slower or faster.
+    source = 'surface_speed_source = "maker\'s chart, 1018"'
+    slower = envelope(surface_speed(write_setup, "surface_speed_m_min = 100.0", source))
+    assert slower.speed_high_rpm == pytest.approx(rpm_at(100))
+    faster = envelope(surface_speed(write_setup, "surface_speed_m_min = 140.0", source))
+    assert faster.speed_high_rpm == pytest.approx(rpm_at(140))
+    # The machine's top speed and speed_max_rpm still bound it, and the power cap is the
+    # material's, whatever the cutter's speed.
+    past_machine = envelope(surface_speed(write_setup, "surface_speed_m_min = 400.0", source))
+    assert past_machine.speed_high_rpm == 5000
+    below = envelope(
+        surface_speed(write_setup, "surface_speed_m_min = 400.0", source, "speed_max_rpm = 3000")
+    )
+    assert below.speed_high_rpm == 3000
+    assert past_machine.mrr_limit_mm3_min == solid.mrr_limit_mm3_min
+    # A cutter of high-speed steel takes 0.3 of the material's figure, but its own as given.
+    hss = ('material = "carbide"     # carbide | hss', 'material = "hss"')
+    assert envelope(surface_speed(write_setup, h=hss)).speed_high_rpm == pytest.approx(
+        rpm_at(120 * 0.3)
+    )
+    rated = surface_speed(write_setup, "surface_speed_m_min = 60.0", source, h=hss)
+    assert envelope(rated).speed_high_rpm == pytest.approx(rpm_at(60))
+
+
+@pytest.mark.parametrize(
+    ("entries", "message"),
+    [
+        (["surface_speed_m_min = 300.0"], "needs surface_speed_source"),
+        (
+            ["surface_speed_m_min = 300.0", 'surface_speed_source = "  "'],
+            "needs surface_speed_source",
+        ),
+        (['surface_speed_source = "a chart"'], "goes with surface_speed_m_min"),
+        (["surface_speed_m_min = 0.0", 'surface_speed_source = "a chart"'], "above 0"),
+        (["surface_speed_m_min = -50.0", 'surface_speed_source = "a chart"'], "above 0"),
+        (['surface_speed_m_min = "fast"', 'surface_speed_source = "a chart"'], "above 0"),
+        (["surface_speed_m_min = 300.0", "surface_speed_source = 1"], "text in quotes"),
+    ],
+)
+def test_a_surface_speed_is_refused_unless_positive_and_given_with_its_source(
+    write_setup, entries, message
+):
+    with pytest.raises(ConfigError, match=message):
+        surface_speed(write_setup, *entries)
 
 
 def test_unknown_setup_key_is_rejected(write_setup):

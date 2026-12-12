@@ -301,6 +301,10 @@ one is marked as such, and the next round starts by clearing the step it left on
 Every planned cut stays under a power cap (60% of rated spindle power by default) and inside
 the material's surface-speed limit. The built-in cutting data is a
 conservative starting point. Override `chip_load_mm` and the speed range when you know better.
+The surface-speed limit assumes a solid cutter. For a cutter rated faster, such as coated
+indexable inserts, give `surface_speed_m_min` in `[cut]` (m/min) with
+`surface_speed_source`, where the figure comes from; the machine's top speed and the power
+cap still bound every cut.
 
 ## How a pass is classified
 

@@ -42,6 +42,8 @@ const INFO = {
   'cut.chip_load_mm': `Feed per tooth, held constant for the whole session: feed = chip load × flutes × rpm. The default comes from the work material, the cutter diameter and the machine weight. Chatter barely depends on it, so the default is fine for mapping; the chip-load sweep offered once the map converges finds how far the best cut can be pushed. Very light chip loads make narrow cuts rub and squeal, which can pass for chatter. ${FIXED}`,
   'cut.speed_min_rpm': `The slowest test speed. Default: a quarter of the fastest, and no lower than the machine allows. ${FREE}`,
   'cut.speed_max_rpm': `The fastest test speed. Default: the machine's top speed or the material's surface-speed limit for this cutter, whichever is lower. ${FREE}`,
+  'cut.surface_speed_m_min': `The cutter's rated surface speed in this material, in m/min, for a cutter faster than the built-in data allows, such as coated indexable inserts. It raises or lowers the material's surface-speed limit on the fastest test speed; the machine's top speed and the power cap still apply. Needs the source. Empty: the material's figure for this cutter material. ${FREE}`,
+  'cut.surface_speed_source': `Where the surface speed comes from, such as the insert maker's chart for this material and grade. Required with a surface speed, so the session records why it searches faster than the built-in data. ${FREE}`,
   'stock.length_mm': `Along X. Every pass cuts the full length, or its lane's. Work zero X is the left end. ${FIXED}`,
   'stock.width_mm': `Along Y: how much the test may cut back from the front face. Work zero Y is the front face as first mounted. ${FREE}`,
   'stock.lanes': `Splits the stock length into equal lanes along X, used one after another from the end the cutter meets first. When a lane's face runs out of width, the round goes on in the next lane, even midway: a fresh face at Y0 at the same height above the vise jaws, with no remounting or re-zeroing. Each pass then cuts one lane and stops just short of the next. A later lane may only be cut back as far as the one before it, and each lane must be at least twice the cutter diameter long. Default: as many lanes as leave every cut at least the shortest cut to listen to (Planner step) at the fastest test speed; 1 on a short block. The session's first round settles the number. ${FIXED}`,
@@ -150,6 +152,8 @@ export const STEPS = [
       { at: 'cut.chip_load_mm', section: 'advanced', label: 'Chip load per tooth', type: 'length', optional: true, placeholder: 'from the material' },
       { at: 'cut.speed_min_rpm', section: 'advanced', label: 'Slowest speed to try', type: 'int', unit: 'rpm', optional: true, placeholder: 'a quarter of the fastest' },
       { at: 'cut.speed_max_rpm', section: 'advanced', label: 'Fastest speed to try', type: 'int', unit: 'rpm', optional: true, placeholder: 'machine or material limit' },
+      { at: 'cut.surface_speed_m_min', section: 'advanced', label: 'Cutter surface speed', type: 'number', unit: 'm/min', optional: true, placeholder: 'from the material' },
+      { at: 'cut.surface_speed_source', section: 'advanced', label: 'Surface speed source', type: 'text', optional: true, placeholder: 'needed with a surface speed' },
     ],
   },
   {
